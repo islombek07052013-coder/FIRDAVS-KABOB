@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Firdavs Kabob — Denov | Online Menyu</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Leaflet Haqiqiy Xarita CSS & JS (Bepul va API kalitsiz 100% ishlaydi) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f3f0f8;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .foodee-gradient {
+      background: linear-gradient(135deg, #6d1ed4 0%, #9d2394 55%, #c52b6c 100%);
+    }
+    .foodee-btn-gradient {
+      background: linear-gradient(90deg, #7421d6 0%, #b52979 100%);
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Xarita konteyneri */
+    #deliveryMap {
+      height: 230px;
+      width: 100%;
+      border-radius: 16px;
+      z-index: 10;
+    }
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="flex justify-center min-h-screen">
+
+  <!-- Mobil ilova ramkasi -->
+  <div class="w-full max-w-[440px] bg-[#f8f7fc] min-h-screen shadow-2xl relative pb-24 overflow-x-hidden">
+
+    <!-- YUQORI HEADER (Foodee Style) -->
+    <header class="foodee-gradient text-white pt-4 pb-6 px-4 rounded-b-[28px] shadow-lg relative">
+      <!-- Yuqori panel -->
+      <div class="flex items-center justify-between mb-4">
+        <button onclick="switchTab('info')" class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center active:scale-95 transition">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+
+        <div class="flex items-center bg-white/15 backdrop-blur-md rounded-xl px-3 py-1.5 text-xs font-semibold gap-2">
+          <span class="text-amber-300"><i class="fa-solid fa-star"></i> 5.0</span>
+          <span class="opacity-40">|</span>
+          <span id="headerStatusText">Ochiq • 09:00-23:00</span>
+        </div>
+
+        <button onclick="toggleLang()" id="langBtn" class="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-xs font-extrabold tracking-wider uppercase active:scale-95 transition">
+          UZ
+        </button>
+      </div>
+
+      <!-- Restoran Logosi va Nomi -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3.5">
+          <div class="w-16 h-16 rounded-full bg-white p-1 shadow-md flex items-center justify-center shrink-0">
+            <div class="w-full h-full rounded-full border-2 border-[#7421d6] flex flex-col items-center justify-center text-[#7421d6] font-extrabold leading-tight text-center">
+              <span class="text-[11px] tracking-tighter">FIRDAVS</span>
+              <span class="text-[9px] text-[#c52b6c]">KABOB</span>
+            </div>
+          </div>
+          <div>
+            <h1 id="restName" class="text-xl font-extrabold tracking-tight">Firdavs Kabob</h1>
+            <p id="restSubtitle" class="text-xs text-white/85 mt-0.5">Denovning eng mazali tandir va mangal kaboblari!</p>
+            <div class="flex items-center gap-2 mt-1.5 text-[11px] bg-black/20 w-fit px-2.5 py-0.5 rounded-full">
+              <i class="fa-solid fa-motorcycle text-amber-300"></i>
+              <span id="deliveryTimeLabel">Yetkazish: 25-35 daqiqa</span>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="shareMenu()" class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center active:scale-95 transition">
+          <i class="fa-solid fa-arrow-up-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 1-TAB: ASOSIY SAHIFA (Foodee Info & Links) -->
+    <!-- ========================================== -->
+    <main id="tab-home" class="tab-content active px-4 pt-5 space-y-3">
+      <!-- Menyu tugmasi -->
+      <button onclick="switchTab('menu')" class="w-full bg-[#d6337c] hover:bg-[#c2296e] text-white p-4 rounded-2xl shadow-md flex items-center justify-between active:scale-[0.98] transition">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-utensils"></i>
+          </div>
+          <div class="text-left">
+            <div id="btnMenuTitle" class="font-bold text-base">Menyu | Buyurtma berish</div>
+            <div id="btnMenuSub" class="text-xs text-white/85">Yetkazib berish va olib ketish</div>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right opacity-80"></i>
+      </button>
+
+      <!-- Telefon tugmasi -->
+      <a href="tel:+998901234567" id="restPhoneLink" class="w-full bg-[#1ec95b] hover:bg-[#19b350] text-white p-3.5 rounded-2xl shadow-sm flex items-center gap-3.5 active:scale-[0.98] transition">
+        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-phone"></i>
+        </div>
+        <span id="restPhoneText" class="font-bold text-base">+998 90 123-45-67</span>
+      </a>
+
+      <!-- Manzil tugmasi (Xaritani ochadi) -->
+      <button onclick="switchTab('map')" class="w-full bg-[#f5a614] hover:bg-[#e0960d] text-white p-3.5 rounded-2xl shadow-sm flex items-center gap-3.5 text-left active:scale-[0.98] transition">
+        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-location-dot"></i>
+        </div>
+        <span id="restAddressText" class="font-bold text-sm leading-snug">Surxondaryo vil., Denov sh., Sharof Rashidov ko'chasi</span>
+      </button>
+
+      <!-- Ijtimoiy tarmoqlar -->
+      <div class="pt-3">
+        <h2 id="socialTitle" class="text-center font-bold text-gray-700 text-sm mb-3">Bizning ijtimoiy tarmoqlar</h2>
+        <div class="space-y-2.5">
+          <a href="https://instagram.com" target="_blank" class="w-full bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white p-3.5 rounded-2xl flex items-center gap-3.5 font-semibold text-sm shadow-sm active:scale-[0.98] transition">
+            <i class="fa-brands fa-instagram text-xl w-6 text-center"></i>
+            <span>@firdavs_kabob_denov</span>
+          </a>
+          <a href="https://t.me/firdavs_kabob_denov" target="_blank" class="w-full bg-[#24A1DE] text-white p-3.5 rounded-2xl flex items-center gap-3.5 font-semibold text-sm shadow-sm active:scale-[0.98] transition">
+            <i class="fa-brands fa-telegram text-xl w-6 text-center"></i>
+            <span>t.me/firdavs_kabob_denov</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Tezkor ommabop taomlar -->
+      <div class="pt-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 id="popularTitle" class="font-extrabold text-gray-800 text-base">🔥 Eng ko'p sotiladigan</h3>
+          <button onclick="switchTab('menu')" id="seeAllBtn" class="text-xs font-bold text-[#7421d6]">Barchasi →</button>
+        </div>
+        <div id="popularContainer" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="text-center text-xs text-gray-400 pt-4 pb-2">
+        Powered by <span class="font-extrabold text-[#7421d6]">Foodee Denov</span>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 2-TAB: TO'LIQ MENYU VA KATEGORIYALAR       -->
+    <!-- ========================================== -->
+    <main id="tab-menu" class="tab-content px-4 pt-4">
+      <!-- Qidiruv -->
+      <div class="relative mb-3">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-gray-400 text-sm"></i>
+        <input type="text" id="searchInput" oninput="renderMenu()" placeholder="Taom qidirish..." class="w-full bg-white pl-10 pr-4 py-2.5 rounded-2xl text-sm border border-purple-100 focus:outline-none focus:border-[#7421d6] shadow-sm">
+      </div>
+
+      <!-- Kategoriyalar gorizontal -->
+      <div id="categoryPills" class="flex gap-2 overflow-x-auto hide-scrollbar pb-3"></div>
+
+      <!-- Taomlar ro'yxati -->
+      <div id="menuListContainer" class="space-y-3 mt-1"></div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 3-TAB: SAVATCHA VA HAQIQIY XARITA          -->
+    <!-- ========================================== -->
+    <main id="tab-cart" class="tab-content px-4 pt-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="cartHeading" class="text-lg font-extrabold text-gray-800">Savatcha</h2>
+        <button onclick="clearCart()" id="clearCartBtn" class="text-xs text-red-500 font-semibold hidden">Tozalash</button>
+      </div>
+
+      <!-- Bo'sh savatcha -->
+      <div id="emptyCartBox" class="bg-white rounded-3xl p-8 text-center shadow-sm border border-purple-50 mt-4">
+        <div class="w-20 h-20 rounded-full bg-purple-50 text-[#7421d6] flex items-center justify-center text-3xl mx-auto mb-3">
+          <i class="fa-solid fa-basket-shopping"></i>
+        </div>
+        <h3 id="emptyCartTitle" class="font-bold text-gray-800 text-base">Savatchangiz hozircha bo'sh</h3>
+        <p id="emptyCartSub" class="text-xs text-gray-500 mt-1 mb-4">Mazali kabob va taomlardan tanlang!</p>
+        <button onclick="switchTab('menu')" id="goMenuBtn" class="foodee-btn-gradient text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-md">
+          Menyuga o'tish
+        </button>
+      </div>
+
+      <!-- Savatcha ichidagi taomlar + Buyurtma formasi -->
+      <div id="cartContentBox" class="hidden space-y-4">
+        <div id="cartItemsList" class="space-y-2.5"></div>
+
+        <!-- Yetkazib berish turi -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-purple-50 space-y-3">
+          <div class="grid grid-cols-2 gap-2 bg-gray-100 p-1 rounded-xl">
+            <button type="button" onclick="setOrderType('delivery')" id="typeDeliveryBtn" class="py-2 rounded-lg text-xs font-bold bg-[#7421d6] text-white shadow transition">
+              <i class="fa-solid fa-motorcycle mr-1"></i> Yetkazib berish
+            </button>
+            <button type="button" onclick="setOrderType('pickup')" id="typePickupBtn" class="py-2 rounded-lg text-xs font-bold text-gray-600 transition">
+              <i class="fa-solid fa-store mr-1"></i> Olib ketish
+            </button>
+          </div>
+
+          <!-- Mijoz ma'lumotlari -->
+          <div class="space-y-2.5">
+            <div>
+              <label id="lblName" class="text-xs font-bold text-gray-600 block mb-1">Ismingiz *</label>
+              <input type="text" id="custName" placeholder="Masalan: Sardor" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#7421d6]">
+            </div>
+            <div>
+              <label id="lblPhone" class="text-xs font-bold text-gray-600 block mb-1">Telefon raqamingiz *</label>
+              <input type="tel" id="custPhone" value="+998 " class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#7421d6]">
+            </div>
+          </div>
+
+          <!-- HAQIQIY XARITA BLOKI (Faqat yetkazib berishda ko'rinadi) -->
+          <div id="mapSection" class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <label id="lblMap" class="text-xs font-bold text-gray-700">📍 Yetkazib berish manzilini xaritadan belgilang:</label>
+              <button type="button" onclick="locateUser()" class="text-[11px] bg-purple-100 text-[#7421d6] px-2.5 py-1 rounded-lg font-bold active:scale-95 transition">
+                <i class="fa-solid fa-location-crosshairs"></i> GPS Mening joyim
+              </button>
+            </div>
+            
+            <!-- Leaflet jonli xarita -->
+            <div id="deliveryMap" class="border-2 border-purple-200 shadow-inner"></div>
+            
+            <p id="selectedCoordsText" class="text-[11px] text-emerald-600 font-semibold">
+              ✅ Xaritada Denov markazi belgilangan (boshqa joyni bosing yoki GPS ni ishlating)
+            </p>
+            <input type="text" id="custAddressNote" placeholder="Mo'ljal yoki ko'cha nomi (masalan: 84-maktab yonida, 12-uy)" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-[#7421d6]">
+          </div>
+
+          <!-- To'lov turi (Foodee Style) -->
+          <div class="pt-1">
+            <label id="lblPayment" class="text-xs font-bold text-gray-600 block mb-2">To'lov usuli</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="selectPayment('Naqd pul')" id="pay-cash" class="pay-btn border-2 border-[#7421d6] bg-[#7421d6] text-white py-2.5 rounded-xl text-xs font-bold transition">
+                💵 Naqd
+              </button>
+              <button type="button" onclick="selectPayment('Payme')" id="pay-payme" class="pay-btn border border-gray-200 bg-white text-gray-700 py-2.5 rounded-xl text-xs font-extrabold transition">
+                Pay<span class="text-[#00cccc]">me</span>
+              </button>
+              <button type="button" onclick="selectPayment('Click')" id="pay-click" class="pay-btn border border-gray-200 bg-white text-gray-700 py-2.5 rounded-xl text-xs font-extrabold transition">
+                <span class="text-[#0073ff]">CLICK</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Jami hisob-kitob -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-purple-50 space-y-2 text-sm">
+          <div class="flex justify-between text-gray-500">
+            <span id="lblSubtotal">Taomlar narxi:</span>
+            <span id="subtotalAmount" class="font-semibold text-gray-800">0 so'm</span>
+          </div>
+          <div class="flex justify-between text-gray-500">
+            <span id="lblDeliveryFee">Yetkazib berish (Denov):</span>
+            <span id="deliveryFeeAmount" class="font-semibold text-gray-800">10 000 so'm</span>
+          </div>
+          <div class="border-t border-dashed pt-2 flex justify-between text-base font-extrabold text-gray-900">
+            <span id="lblTotal">Jami to'lov:</span>
+            <span id="totalAmount" class="text-[#7421d6]">0 so'm</span>
+          </div>
+        </div>
+
+        <!-- BUYURTMA BERISH TUGMASI -->
+        <button onclick="submitOrder()" id="submitOrderBtn" class="w-full foodee-btn-gradient text-white py-4 rounded-2xl font-extrabold text-base shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span id="btnOrderText">Buyurtmani tasdiqlash</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 4-TAB: RESTORAN MANZILI VA XARITASI        -->
+    <!-- ========================================== -->
+    <main id="tab-map" class="tab-content px-4 pt-4 space-y-4">
+      <h2 id="restLocHeading" class="text-lg font-extrabold text-gray-800">Restoran manzili — Denov</h2>
+      <div id="restaurantStaticMap" class="h-64 w-full rounded-2xl border-2 border-purple-200 shadow-md z-10"></div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-2.5 text-sm">
+        <div class="flex items-start gap-3">
+          <i class="fa-solid fa-location-dot text-[#7421d6] mt-1"></i>
+          <div>
+            <div class="font-bold text-gray-800">Firdavs Kabob (Asosiy filial)</div>
+            <div class="text-xs text-gray-500">Surxondaryo viloyati, Denov shahri, Markaziy ko'cha</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <i class="fa-solid fa-clock text-[#7421d6]"></i>
+          <div class="text-xs text-gray-600 font-medium">Har kuni: 09:00 dan 23:00 gacha</div>
+        </div>
+        <a href="https://www.google.com/maps?q=38.2675,67.8986" target="_blank" class="block w-full text-center bg-purple-50 text-[#7421d6] font-bold py-2.5 rounded-xl text-xs mt-2">
+          <i class="fa-solid fa-diamond-turn-right mr-1"></i> Google Maps orqali yo'nalish olish
+        </a>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 5-TAB: BUYURTMALAR TARIXI                  -->
+    <!-- ========================================== -->
+    <main id="tab-orders" class="tab-content px-4 pt-4">
+      <h2 id="ordersHeading" class="text-lg font-extrabold text-gray-800 mb-3">Mening buyurtmalarim</h2>
+      <div id="orderHistoryContainer" class="space-y-3"></div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- PASTKI 5 TUGMALI NAVIGATSIYA (Foodee Style) -->
+    <!-- ========================================== -->
+    <nav class="fixed bottom-0 w-full max-w-[440px] bg-white border-t border-gray-100 px-3 py-2 flex justify-around items-center z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-item flex flex-col items-center p-1.5 text-[#7421d6]">
+        <i class="fa-solid fa-house text-lg"></i>
+        <span class="text-[10px] font-bold mt-0.5" data-key="navHome">Asosiy</span>
+      </button>
+
+      <button onclick="switchTab('menu')" id="nav-menu" class="nav-item flex flex-col items-center p-1.5 text-gray-400">
+        <i class="fa-solid fa-utensils text-lg"></i>
+        <span class="text-[10px] font-bold mt-0.5" data-key="navMenu">Menyu</span>
+      </button>
+
+      <button onclick="switchTab('cart')" id="nav-cart" class="nav-item relative flex flex-col items-center p-1.5 text-gray-400">
+        <div class="relative">
+          <i class="fa-solid fa-cart-shopping text-lg"></i>
+          <span id="cartBadge" class="hidden absolute -top-2 -right-2.5 bg-[#e11d48] text-white text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+        </div>
+        <span class="text-[10px] font-bold mt-0.5" data-key="navCart">Savatcha</span>
+      </button>
+
+      <button onclick="switchTab('map')" id="nav-map" class="nav-item flex flex-col items-center p-1.5 text-gray-400">
+        <i class="fa-solid fa-location-dot text-lg"></i>
+        <span class="text-[10px] font-bold mt-0.5" data-key="navMap">Manzil</span>
+      </button>
+
+      <button onclick="switchTab('orders')" id="nav-orders" class="nav-item flex flex-col items-center p-1.5 text-gray-400">
+        <i class="fa-solid fa-receipt text-lg"></i>
+        <span class="text-[10px] font-bold mt-0.5" data-key="navOrders">Buyurtmalar</span>
+      </button>
+    </nav>
+
+    <!-- BUYURTMA TASDIQLANDI MODALI -->
+    <div id="successModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-bounce-once">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-3">
+          <i class="fa-solid fa-check"></i>
+        </div>
+        <h3 class="text-xl font-extrabold text-gray-900">Buyurtma qabul qilindi! 🎉</h3>
+        <p class="text-xs text-gray-500 mt-1.5 leading-relaxed">
+          Firdavs Kabob operatorlari tez orada siz bilan bog'lanishadi. Buyurtma Telegram orqali ham yuborishga tayyor!
+        </p>
+        <div id="modalOrderSummary" class="bg-gray-50 rounded-2xl p-3 text-left text-xs text-gray-700 my-4 space-y-1 max-h-40 overflow-y-auto"></div>
+        <div class="space-y-2">
+          <a id="telegramSendLink" href="#" target="_blank" class="w-full bg-[#24A1DE] text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow">
+            <i class="fa-brands fa-telegram text-lg"></i> Telegramdan restoranga yuborish
+          </a>
+          <button onclick="closeSuccessModal()" class="w-full bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold text-xs">
+            Yopish
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- JAVASCRIPT MANTIQ -->
+  <script>
+    // 1. STANDART MENYU BAZASI (Keyinchalik Admin paneldan o'zgartiriladi!)
+    const defaultMenuData = [
+      {
+        id: 1,
+        cat_uz: "Kaboblar", cat_ru: "Шашлыки",
+        name_uz: "Denovcha Tandir Kabob (1 kg)", name_ru: "Тандыр Кабоб по-Денауски (1 кг)",
+        desc_uz: "Yumshoq qo'y go'shti, archa tutunida pishirilgan maxsus tandir kabob",
+        desc_ru: "Нежная баранина, запеченная в тандыре на ветках арчи",
+        price: 165000, weight: "1000 gr", popular: true,
+        img: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=500&q=80"
+      },
+      {
+        id: 2,
+        cat_uz: "Kaboblar", cat_ru: "Шашлыки",
+        name_uz: "Qiyma Shashlik (1 six)", name_ru: "Люля-кебаб (1 шампур)",
+        desc_uz: "Sersuv mol va qo'y go'shtidan tayyorlangan maxsus qiyma",
+        desc_ru: "Сочный фарш из говядины и баранины со специями",
+        price: 18000, weight: "140 gr", popular: true,
+        img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=500&q=80"
+      },
+      {
+        id: 3,
+        cat_uz: "Kaboblar", cat_ru: "Шашлыки",
+        name_uz: "Jaz Qo'y Go'shti Shashlik", name_ru: "Шашлык из баранины (Кусковой)",
+        desc_uz: "Saralangan qo'y go'shti bo'laklari va dumba yog'i",
+        desc_ru: "Отборные кусочки баранины с курдюком на углях",
+        price: 24000, weight: "150 gr", popular: true,
+        img: "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?auto=format&fit=crop&w=500&q=80"
+      },
+      {
+        id: 4,
+        cat_uz: "Kaboblar", cat_ru: "Шашлыки",
+        name_uz: "Tovuq Qanotcha Shashlik", name_ru: "Куриные крылышки на мангале",
+        desc_uz: "Maxsus sousda marinadlangan qarsildoq qanotchalar",
+        desc_ru: "Хрустящие крылышки в фирменном маринаде",
+        price: 17000, weight: "160 gr", popular: false,
+        img: "https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=500&q=80"
+      },
+      {
+        id: 5,
+        cat_uz: "Issiq taomlar", cat_ru: "Горячие блюда",
+        name_uz: "Qo'y go'shtli Ko'za Sho'rva", name_ru: "Шурпа в горшочке",
+        desc_uz: "Sopol ko'zada dimlab pishirilgan sabzavotli va go'shtli sho'rva",
+        desc_ru: "Наваристый суп с бараниной и овощами в глиняном горшочке",
+        price: 32000, weight: "450 gr", popular: true,
+        img: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=500&q=80"
+      },
+      {
+        id: 6,
+        cat_uz: "Salatlar", cat_ru: "Салаты",
+        name_uz: "Achichuk (Shakarob)", name_ru: "Ачичук (Шакароб)",
+        desc_uz: "Yangi pomidor, bodring, piyoz va achchiq qalampir",
+        desc_ru: "Свежие помидоры, огурцы, лук и острый перец",
+        price: 12000, weight: "250 gr", popular: false,
+        img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=500&q=80"
+      },
+      {
+        id: 7,
+        cat_uz: "Ichimliklar", cat_ru: "Напитки",
+        name_uz: "Coca-Cola 1.5L", name_ru: "Coca-Cola 1.5л",
+        desc_uz: "Muzdek gazlangan ichimlik",
+        desc_ru: "Охлажденный газированный напиток",
+        price: 15000, weight: "1.5 L", popular: false,
+        img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=500&q=80"
+      },
+      {
+        id: 8,
+        cat_uz: "Nonlar", cat_ru: "Хлеб",
+        name_uz: "Denov Patir Noni", name_ru: "Денауская лепешка (Патыр)",
+        desc_uz: "Issiq tandirdan uzilgan sedana sepilgan patir",
+        desc_ru: "Горячая лепешка из тандыра с черным тмином",
+        price: 6000, weight: "300 gr", popular: false,
+        img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=500&q=80"
+      }
+    ];
+
+    // LocalStorage dan menyuni yuklash (Admin panel bilan umumiy baza!)
+    let menuItems = JSON.parse(localStorage.getItem('firdavs_menu')) || defaultMenuData;
+    if (!localStorage.getItem('firdavs_menu')) {
+      localStorage.setItem('firdavs_menu', JSON.stringify(defaultMenuData));
+    }
+
+    let cart = JSON.parse(localStorage.getItem('firdavs_cart')) || {};
+    let currentLang = 'uz';
+    let selectedCategory = 'ALL';
+    let orderType = 'delivery'; // delivery | pickup
+    let paymentMethod = 'Naqd pul';
+
+    // Denov markazi koordinatalari
+    let selectedLat = 38.2675;
+    let selectedLng = 67.8986;
+    let deliveryMap = null;
+    let deliveryMarker = null;
+    let staticMap = null;
+
+    // 2. XARITANI ISHGA TUSHIRISH (Haqiqiy Leaflet Map)
+    function initDeliveryMap() {
+      if (deliveryMap) {
+        setTimeout(() => deliveryMap.invalidateSize(), 200);
+        return;
+      }
+      deliveryMap = L.map('deliveryMap').setView([selectedLat, selectedLng], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(deliveryMap);
+
+      deliveryMarker = L.marker([selectedLat, selectedLng], { draggable: true }).addTo(deliveryMap);
+
+      // Xaritaga bosilganda markerni ko'chirish
+      deliveryMap.on('click', function(e) {
+        updateMarkerPosition(e.latlng.lat, e.latlng.lng);
+      });
+
+      // Markerni surib qo'yganda
+      deliveryMarker.on('dragend', function(e) {
+        const pos = deliveryMarker.getLatLng();
+        updateMarkerPosition(pos.lat, pos.lng);
+      });
+    }
+
+    function updateMarkerPosition(lat, lng) {
+      selectedLat = lat.toFixed(6);
+      selectedLng = lng.toFixed(6);
+      deliveryMarker.setLatLng([selectedLat, selectedLng]);
+      deliveryMap.panTo([selectedLat, selectedLng]);
+      document.getElementById('selectedCoordsText').innerHTML = 
+        `✅ Manzil belgilandi: <span class="underline">${selectedLat}, ${selectedLng}</span>`;
+    }
+
+    // Foydalanuvchining haqiqiy GPS joylashuvini aniqlash
+    function locateUser() {
+      const statusEl = document.getElementById('selectedCoordsText');
+      statusEl.innerText = "⏳ GPS orqali joylashuvingiz aniqlanmoqda...";
+      if (!navigator.geolocation) {
+        statusEl.innerText = "❌ Brauzeringiz GPS ni qo'llab-quvvatlamaydi.";
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          updateMarkerPosition(pos.coords.latitude, pos.coords.longitude);
+          deliveryMap.setZoom(16);
+        },
+        (err) => {
+          statusEl.innerText = "⚠️ GPS ruxsati berilmadi. Xaritadan barmoq bilan belgilang!";
+        }
+      );
+    }
+
+    function initStaticMap() {
+      if (staticMap) {
+        setTimeout(() => staticMap.invalidateSize(), 200);
+        return;
+      }
+      staticMap = L.map('restaurantStaticMap').setView([38.2675, 67.8986], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(staticMap);
+      L.marker([38.2675, 67.8986]).addTo(staticMap)
+        .bindPopup("<b>Firdavs Kabob — Denov</b><br>Eng mazali kaboblar!")
+        .openPopup();
+    }
+
+    // 3. TABLARNI ALMASHTIRISH
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.remove('text-[#7421d6]');
+        btn.classList.add('text-gray-400');
+      });
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      if (activeNav) {
+        activeNav.classList.remove('text-gray-400');
+        activeNav.classList.add('text-[#7421d6]');
+      }
+
+      if (tabName === 'cart') {
+        renderCart();
+        setTimeout(initDeliveryMap, 150);
+      }
+      if (tabName === 'map') {
+        setTimeout(initStaticMap, 150);
+      }
+      if (tabName === 'orders') {
+        renderOrderHistory();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 4. PULNI FORMATLASH
+    function formatPrice(num) {
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (currentLang === 'uz' ? " so'm" : " сум");
+    }
+
+    // 5. KATEGORIYA VA MENYUNI CHIZISH
+    function renderCategories() {
+      const cats = ['ALL', ...new Set(menuItems.map(i => currentLang === 'uz' ? i.cat_uz : i.cat_ru))];
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = cats.map(cat => {
+        const label = cat === 'ALL' ? (currentLang === 'uz' ? '🍽 Barchasi' : '🍽 Все блюда') : cat;
+        const activeClass = selectedCategory === cat
+          ? 'bg-[#7421d6] text-white shadow-md'
+          : 'bg-white text-gray-700 border border-purple-100';
+        return `<button onclick="selectCategory('${cat}')" class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${activeClass}">${label}</button>`;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const container = document.getElementById('menuListContainer');
+
+      const filtered = menuItems.filter(item => {
+        const name = (currentLang === 'uz' ? item.name_uz : item.name_ru).toLowerCase();
+        const cat = currentLang === 'uz' ? item.cat_uz : item.cat_ru;
+        const matchCat = selectedCategory === 'ALL' || cat === selectedCategory;
+        const matchSearch = name.includes(query);
+        return matchCat && matchSearch;
+      });
+
+      container.innerHTML = filtered.map(item => {
+        const name = currentLang === 'uz' ? item.name_uz : item.name_ru;
+        const desc = currentLang === 'uz' ? item.desc_uz : item.desc_ru;
+        const qty = cart[item.id] || 0;
+
+        return `
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-purple-50 flex gap-3 items-center">
+            <img src="${item.img}" alt="${name}" class="w-24 h-24 rounded-xl object-cover shrink-0 bg-gray-100">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-1">
+                <h3 class="font-bold text-gray-800 text-sm leading-snug">${name}</h3>
+                <span class="text-[10px] text-gray-400 shrink-0">${item.weight}</span>
+              </div>
+              <p class="text-[11px] text-gray-500 line-clamp-2 mt-0.5">${desc}</p>
+              <div class="flex items-center justify-between mt-2.5">
+                <span class="font-extrabold text-[#7421d6] text-sm">${formatPrice(item.price)}</span>
+                ${qty === 0 ? `
+                  <button onclick="updateCart(${item.id}, 1)" class="bg-purple-50 hover:bg-[#7421d6] text-[#7421d6] hover:text-white px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition active:scale-95">
+                    + ${currentLang === 'uz' ? "Qo'shish" : "Добавить"}
+                  </button>
+                ` : `
+                  <div class="flex items-center gap-2.5 bg-purple-50 px-2 py-1 rounded-xl">
+                    <button onclick="updateCart(${item.id}, -1)" class="w-6 h-6 rounded-lg bg-white text-[#7421d6] font-extrabold shadow-sm flex items-center justify-center">-</button>
+                    <span class="text-xs font-extrabold text-gray-800">${qty}</span>
+                    <button onclick="updateCart(${item.id}, 1)" class="w-6 h-6 rounded-lg bg-[#7421d6] text-white font-extrabold shadow-sm flex items-center justify-center">+</button>
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPopular() {
+      const popular = menuItems.filter(i => i.popular).slice(0, 4);
+      document.getElementById('popularContainer').innerHTML = popular.map(item => {
+        const name = currentLang === 'uz' ? item.name_uz : item.name_ru;
+        const qty = cart[item.id] || 0;
+        return `
+          <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-purple-50 flex flex-col justify-between">
+            <div>
+              <img src="${item.img}" class="w-full h-24 object-cover rounded-xl mb-2">
+              <h4 class="font-bold text-gray-800 text-xs line-clamp-2 leading-tight">${name}</h4>
+            </div>
+            <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-gray-50">
+              <span class="font-extrabold text-[#7421d6] text-xs">${formatPrice(item.price)}</span>
+              <button onclick="updateCart(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-[#7421d6] text-white font-bold text-xs flex items-center justify-center active:scale-90 transition">
+                ${qty > 0 ? qty : '+'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 6. SAVATCHA BOSHQARUVI
+    function updateCart(id, delta) {
+      cart[id] = (cart[id] || 0) + delta;
+      if (cart[id] <= 0) delete cart[id];
+      localStorage.setItem('firdavs_cart', JSON.stringify(cart));
+      updateCartBadge();
+      renderMenu();
+      renderPopular();
+      if (document.getElementById('tab-cart').classList.contains('active')) {
+        renderCart();
+      }
+    }
+
+    function clearCart() {
+      cart = {};
+      localStorage.setItem('firdavs_cart', JSON.stringify(cart));
+      updateCartBadge();
+      renderCart();
+      renderMenu();
+      renderPopular();
+    }
+
+    function updateCartBadge() {
+      const totalCount = Object.values(cart).reduce((a, b) => a + b, 0);
+      const badge = document.getElementById('cartBadge');
+      if (totalCount > 0) {
+        badge.innerText = totalCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function setOrderType(type) {
+      orderType = type;
+      const delBtn = document.getElementById('typeDeliveryBtn');
+      const pickBtn = document.getElementById('typePickupBtn');
+      const mapSec = document.getElementById('mapSection');
+
+      if (type === 'delivery') {
+        delBtn.className = "py-2 rounded-lg text-xs font-bold bg-[#7421d6] text-white shadow transition";
+        pickBtn.className = "py-2 rounded-lg text-xs font-bold text-gray-600 transition";
+        mapSec.classList.remove('hidden');
+        setTimeout(initDeliveryMap, 150);
+      } else {
+        pickBtn.className = "py-2 rounded-lg text-xs font-bold bg-[#7421d6] text-white shadow transition";
+        delBtn.className = "py-2 rounded-lg text-xs font-bold text-gray-600 transition";
+        mapSec.classList.add('hidden');
+      }
+      renderCart();
+    }
+
+    function selectPayment(method) {
+      paymentMethod = method;
+      document.querySelectorAll('.pay-btn').forEach(b => {
+        b.classList.remove('border-2', 'border-[#7421d6]', 'bg-[#7421d6]', 'text-white');
+        b.classList.add('border', 'border-gray-200', 'bg-white', 'text-gray-700');
+      });
+      const activeId = method === 'Naqd pul' ? 'pay-cash' : (method === 'Payme' ? 'pay-payme' : 'pay-click');
+      const btn = document.getElementById(activeId);
+      btn.classList.remove('border', 'border-gray-200', 'bg-white', 'text-gray-700');
+      btn.classList.add('border-2', 'border-[#7421d6]', 'bg-[#7421d6]', 'text-white');
+    }
+
+    function renderCart() {
+      const ids = Object.keys(cart);
+      const emptyBox = document.getElementById('emptyCartBox');
+      const contentBox = document.getElementById('cartContentBox');
+      const clearBtn = document.getElementById('clearCartBtn');
+
+      if (ids.length === 0) {
+        emptyBox.classList.remove('hidden');
+        contentBox.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+      contentBox.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+
+      let subtotal = 0;
+      const listHtml = ids.map(id => {
+        const item = menuItems.find(m => m.id == id);
+        if (!item) return '';
+        const qty = cart[id];
+        subtotal += item.price * qty;
+        const name = currentLang === 'uz' ? item.name_uz : item.name_ru;
+
+        return `
+          <div class="bg-white p-3 rounded-2xl shadow-sm border border-purple-50 flex items-center justify-between gap-3">
+            <img src="${item.img}" class="w-14 h-14 rounded-xl object-cover shrink-0">
+            <div class="flex-1 min-w-0">
+              <h4 class="font-bold text-gray-800 text-xs truncate">${name}</h4>
+              <div class="text-xs font-extrabold text-[#7421d6] mt-1">${formatPrice(item.price * qty)}</div>
+            </div>
+            <div class="flex items-center gap-2 bg-purple-50 px-2 py-1 rounded-xl">
+              <button onclick="updateCart(${item.id}, -1)" class="w-6 h-6 rounded-lg bg-white text-[#7421d6] font-bold shadow-sm">-</button>
+              <span class="text-xs font-extrabold">${qty}</span>
+              <button onclick="updateCart(${item.id}, 1)" class="w-6 h-6 rounded-lg bg-[#7421d6] text-white font-bold shadow-sm">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cartItemsList').innerHTML = listHtml;
+
+      const deliveryFee = orderType === 'delivery' ? 10000 : 0;
+      document.getElementById('subtotalAmount').innerText = formatPrice(subtotal);
+      document.getElementById('deliveryFeeAmount').innerText = deliveryFee === 0 ? "0 so'm (Bepul)" : formatPrice(deliveryFee);
+      document.getElementById('totalAmount').innerText = formatPrice(subtotal + deliveryFee);
+    }
+
+    // 7. BUYURTMANI TASDIQLASH (Admin panelga saqlaydi + Telegram link yaratadi)
+    function submitOrder() {
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const addressNote = document.getElementById('custAddressNote').value.trim();
+
+      if (!name || phone.length < 9) {
+        alert("Iltimos, ismingiz va telefon raqamingizni to'liq kiriting! 📱");
+        return;
+      }
+
+      let subtotal = 0;
+      const itemsSummary = [];
+      Object.keys(cart).forEach(id => {
+        const item = menuItems.find(m => m.id == id);
+        if (item) {
+          const qty = cart[id];
+          subtotal += item.price * qty;
+          itemsSummary.push({
+            name: item.name_uz,
+            qty: qty,
+            total: item.price * qty
+          });
+        }
+      });
+
+      const deliveryFee = orderType === 'delivery' ? 10000 : 0;
+      const grandTotal = subtotal + deliveryFee;
+      const mapUrl = `https://www.google.com/maps?q=${selectedLat},${selectedLng}`;
+
+      // Yangi buyurtma obyekti (Admin panelga tushadi!)
+      const newOrder = {
+        id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
+        date: new Date().toLocaleString('uz-UZ'),
+        customerName: name,
+        customerPhone: phone,
+        orderType: orderType === 'delivery' ? 'Yetkazib berish' : 'Olib ketish',
+        addressNote: addressNote || "Xaritadagi nuqta",
+        mapUrl: orderType === 'delivery' ? mapUrl : null,
+        payment: paymentMethod,
+        items: itemsSummary,
+        total: grandTotal,
+        status: "Yangi"
+      };
+
+      // LocalStorage ga saqlash (Admin panel darhol ko'radi!)
+      const existingOrders = JSON.parse(localStorage.getItem('firdavs_orders')) || [];
+      existingOrders.unshift(newOrder);
+      localStorage.setItem('firdavs_orders', JSON.stringify(existingOrders));
+
+      // Telegram xabar matni
+      let tgText = `🔥 *YANGI BUYURTMA (${newOrder.id})*\n`;
+      tgText += `🏪 Restoran: Firdavs Kabob Denov\n`;
+      tgText += `👤 Mijoz: ${name}\n`;
+      tgText += `📞 Tel: ${phone}\n`;
+      tgText += `🚚 Turi: ${newOrder.orderType}\n`;
+      if (orderType === 'delivery') {
+        tgText += `📍 Manzil: ${newOrder.addressNote}\n`;
+        tgText += `🗺 Xarita: ${mapUrl}\n`;
+      }
+      tgText += `💳 To'lov: ${paymentMethod}\n\n🍽 *Taomlar:*\n`;
+      itemsSummary.forEach(i => {
+        tgText += `• ${i.name} x ${i.qty} = ${i.total.toLocaleString()} so'm\n`;
+      });
+      tgText += `\n💰 *JAMI: ${grandTotal.toLocaleString()} so'm*`;
+
+      document.getElementById('telegramSendLink').href = `https://t.me/share/url?url=${encodeURIComponent(mapUrl)}&text=${encodeURIComponent(tgText)}`;
+
+      document.getElementById('modalOrderSummary').innerHTML = `
+        <div><b>Buyurtma raqami:</b> ${newOrder.id}</div>
+        <div><b>Mijoz:</b> ${name} (${phone})</div>
+        <div><b>Jami summa:</b> <span class="text-[#7421d6] font-bold">${formatPrice(grandTotal)}</span></div>
+      `;
+
+      document.getElementById('successModal').classList.remove('hidden');
+      clearCart();
+    }
+
+    function closeSuccessModal() {
+      document.getElementById('successModal').classList.add('hidden');
+      switchTab('orders');
+    }
+
+    // 8. MIJOZNING BUYURTMALAR TARIXI
+    function renderOrderHistory() {
+      const orders = JSON.parse(localStorage.getItem('firdavs_orders')) || [];
+      const container = document.getElementById('orderHistoryContainer');
+      if (orders.length === 0) {
+        container.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-400">Hozircha buyurtmalar tarixi bo'sh 🍽</div>`;
+        return;
+      }
+      container.innerHTML = orders.map(ord => `
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-purple-50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-sm text-[#7421d6]">${ord.id}</span>
+            <span class="text-[11px] bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full font-bold">${ord.status}</span>
+          </div>
+          <div class="text-[11px] text-gray-400">${ord.date} • ${ord.orderType}</div>
+          <div class="text-xs text-gray-700 space-y-0.5 border-t border-b py-2">
+            ${ord.items.map(i => `<div>• ${i.name} × ${i.qty}</div>`).join('')}
+          </div>
+          <div class="flex justify-between items-center text-xs font-extrabold">
+            <span>${ord.payment}</span>
+            <span class="text-gray-900">${ord.total.toLocaleString()} so'm</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 9. TILNI ALMASHTIRISH (UZ <-> RU)
+    function toggleLang() {
+      currentLang = currentLang === 'uz' ? 'ru' : 'uz';
+      document.getElementById('langBtn').innerText = currentLang.toUpperCase();
+
+      const t = {
+        uz: {
+          sub: "Denovning eng mazali tandir va mangal kaboblari!",
+          delTime: "Yetkazish: 25-35 daqiqa",
+          menuTitle: "Menyu | Buyurtma berish",
+          menuSub: "Yetkazib berish va olib ketish",
+          social: "Bizning ijtimoiy tarmoqlar",
+          popular: "🔥 Eng ko'p sotiladigan",
+          seeAll: "Barchasi →",
+          search: "Taom qidirish...",
+          cartHead: "Savatcha",
+          emptyTitle: "Savatchangiz hozircha bo'sh",
+          emptySub: "Mazali kabob va taomlardan tanlang!",
+          goMenu: "Menyuga o'tish",
+          navHome: "Asosiy", navMenu: "Menyu", navCart: "Savatcha", navMap: "Manzil", navOrders: "Buyurtmalar"
+        },
+        ru: {
+          sub: "Самые вкусные тандыр и мангал шашлыки в Денау!",
+          delTime: "Доставка: 25-35 минут",
+          menuTitle: "Меню | Заказ",
+          menuSub: "Доставка и самовывоз",
+          social: "Наши соцсети",
+          popular: "🔥 Популярные блюда",
+          seeAll: "Все блюда →",
+          search: "Поиск блюд...",
+          cartHead: "Корзина",
+          emptyTitle: "Ваша корзина пока пуста",
+          emptySub: "Выберите вкусные шашлыки и блюда!",
+          goMenu: "Перейти в меню",
+          navHome: "Главная", navMenu: "Меню", navCart: "Корзина", navMap: "Адрес", navOrders: "Заказы"
+        }
+      }[currentLang];
+
+      document.getElementById('restSubtitle').innerText = t.sub;
+      document.getElementById('deliveryTimeLabel').innerText = t.delTime;
+      document.getElementById('btnMenuTitle').innerText = t.menuTitle;
+      document.getElementById('btnMenuSub').innerText = t.menuSub;
+      document.getElementById('socialTitle').innerText = t.social;
+      document.getElementById('popularTitle').innerText = t.popular;
+      document.getElementById('seeAllBtn').innerText = t.seeAll;
+      document.getElementById('searchInput').placeholder = t.search;
+      document.getElementById('cartHeading').innerText = t.cartHead;
+      document.getElementById('emptyCartTitle').innerText = t.emptyTitle;
+      document.getElementById('emptyCartSub').innerText = t.emptySub;
+      document.getElementById('goMenuBtn').innerText = t.goMenu;
+
+      document.querySelector('[data-key="navHome"]').innerText = t.navHome;
+      document.querySelector('[data-key="navMenu"]').innerText = t.navMenu;
+      document.querySelector('[data-key="navCart"]').innerText = t.navCart;
+      document.querySelector('[data-key="navMap"]').innerText = t.navMap;
+      document.querySelector('[data-key="navOrders"]').innerText = t.navOrders;
+
+      selectedCategory = 'ALL';
+      renderCategories();
+      renderMenu();
+      renderPopular();
+      renderCart();
+    }
+
+    function shareMenu() {
+      if (navigator.share) {
+        navigator.share({
+          title: 'Firdavs Kabob — Denov',
+          text: 'Firdavs Kabob onlayn menyusi va yetkazib berish xizmati!',
+          url: window.location.href
+        });
+      } else {
+        alert("Havola nusxalandi: " + window.location.href);
+      }
+    }
+
+    // Dastlabki ishga tushirish
+    renderCategories();
+    renderMenu();
+    renderPopular();
+    updateCartBadge();
+  </script>
+</body>
+</html>
